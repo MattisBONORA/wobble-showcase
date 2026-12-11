@@ -1,17 +1,17 @@
 <p align="center">
-  <img src="media/wobble.gif" alt="Wobble gameplay" width="640">
+  <img src="media/godot/balancoire.jpg" alt="Wobble lobby" width="720">
 </p>
 
 <h1 align="center">Wobble</h1>
 
 <p align="center">
-  <b>A physics-based 3D climbing game: climb a Jenga-like tower to the star on top without knocking it over,<br>while a sniper on a construction crane tries to stop you.</b>
+  <b>A physics-based 3D multiplayer climbing game: climb a Jenga-like tower to the star on top without knocking it over,<br>while a sniper on a construction crane tries to stop you.</b>
 </p>
 
 <p align="center">
-  <img alt="three.js" src="https://img.shields.io/badge/three.js-r186-black">
-  <img alt="Rapier" src="https://img.shields.io/badge/physics-Rapier-orange">
-  <img alt="Godot" src="https://img.shields.io/badge/port-Godot%204-478cbf">
+  <img alt="Godot" src="https://img.shields.io/badge/engine-Godot%204.7-478cbf">
+  <img alt="Jolt" src="https://img.shields.io/badge/physics-Jolt-orange">
+  <img alt="GDScript" src="https://img.shields.io/badge/code-GDScript%20(~33k%20lines)-355570">
   <img alt="status" src="https://img.shields.io/badge/status-in%20development-yellow">
 </p>
 
@@ -21,64 +21,65 @@
 
 ## The game
 
-You play **Pip**, a small bean-shaped climber. Every tower is generated procedurally from a name (*Jenga* sections, *Kapla* stacks, spirals…). To reach the star you can pull blocks out, shift them, place them higher or rotate them, but every move changes how the tower holds together: push too far and it collapses.
+You pick one of 7 characters, each with its own ability. Every tower is generated procedurally from a name. To reach the star you can pull blocks out, shift them, place them higher or rotate them, but every move changes how the tower holds together: it bends, creaks, sags, and collapses if you push too far.
 
 | | |
 |---|---|
-| ![Main menu](media/menu.jpg) | ![Climbing the tower](media/climb.jpg) |
-| **Main menu**: solo, against an AI sniper, training, or 1v1 online | **Climbing**: every block is a rigid body, the tower really can fall |
-| ![Duel mode](media/duel.jpg) | ![The tower](media/tower.jpg) |
-| **Duel**: a runner against a sniper on the crane | **Procedural towers**: each tower name gives a different tower |
+| ![A tower in the city](media/godot/play_jour.jpg) | ![Duel seen from the crane](media/godot/play_duel.jpg) |
+| **Daily tower**: same tower for everyone, daily leaderboard | **Duel**: runners climb, the sniper shoots from the crane |
+| ![Sniper view](media/godot/play_sniper.jpg) | ![Tilt mode](media/godot/play_jenga.jpg) |
+| **Sniper's point of view** from the crane basket | **Tilt mode**: turn-based Jenga, numbered and mystery blocks |
 
 ### Game modes
-- **Solo**: climb at your own pace.
-- **Against the AI**: a sniper on the crane shoots at you; you can break the crane's counterweights to slow it down.
-- **Online duel**: 1v1 peer-to-peer (WebRTC) in the web prototype; up to 1 sniper against 3 runners in the Godot version.
-- **Creative mode** (Godot version): tower editor with live physics simulation and shareable codes.
+- **Climb** (1–4 players), **Tilt** (turn-based Jenga, 2–4 players), **Online duel** (2–4 players), **I'm the sniper** (against 1–3 bots), **Against the AI**, **Daily tower**, and a tutorial.
+- **Online lobby** with friends (player IDs, friend requests), over LAN or the Internet.
+- **Creative mode**: a tower and obstacle-course editor with live physics simulation, a gallery and shareable codes.
+
+| | |
+|---|---|
+| ![Mode selection](media/godot/modes.jpg) | ![Characters](media/godot/persos7.jpg) |
+| ![Creative mode editor](media/godot/createur_aerien.jpg) | ![Shop](media/godot/boutique.jpg) |
 
 ## Technical highlights
 
-**Real-time rigid-body physics on hundreds of blocks.** A tower has 250 to 400 blocks, all simulated with [Rapier](https://rapier.rs). To target 60 fps on a laptop integrated GPU (Radeon 840M), only blocks close to the player are simulated; the rest are frozen and wake up as soon as Pip comes near or the tower starts moving. The wake/freeze thresholds use hysteresis so blocks don't flicker between states at the boundary.
+**A custom structural model for the tower.** Simulating all 250+ blocks as rigid bodies was expensive, and the tower was either too stable or too fragile. Blocks at rest are now *not* simulated: the tower is modeled as a column with one joint per floor. At each joint the game computes the center of mass of everything above and the support area (hull of the contact zones crossing the joint). Weight centered: the tower stands. Near the edge: it leans. Outside: it creaks for a second or two, then the floor sags onto the one below, or breaks if nothing stops it. Only blocks that are moved or falling are handed to the physics engine (Jolt), then re-bound once they are at rest and supported.
 
-**Draw-call batching.** Drawn one by one (plus outline and shadow), the blocks cost about 900 draw calls per frame in the overview: the CPU was the bottleneck, not the GPU. Blocks sharing a material are now drawn in a single call (`THREE.BatchedMesh`), and so are all their outlines.
+**Performance as a hard constraint.** Target: 60 fps on a laptop integrated GPU (Radeon 840M), including while moving the camera. Adaptive 3D rendering resolution, quality tiers measured in game (F9 tool), and a watchdog that logs the last step before any freeze.
 
-**Stylized rendering.** Cartoon look with ink outlines computed in a custom vertex shader: the outline keeps a minimum on-screen thickness at any distance (so it doesn't shimmer far away) and fades with depth. Post-processing pipeline with ambient occlusion, tone mapping and color grading, plus an **adaptive quality** system that switches rendering tiers without recompiling shaders mid-game.
+**Multiplayer.** Lobby for up to 4 players, friend system, the same tower for everyone, synchronized blocks and gestures between runners.
 
-**Procedural generation.** Towers are built from a seed (the tower's name) by combining section families (Jenga, Kapla, spirals, overhangs), with 8 block materials (wood, varnished wood, stone, foam, rotten wood, bolted steel…) that differ in density, friction and behavior.
+**Automated tests and capture tools.** The game has a command-line test harness (physics, AI, tools, online play, tutorial, rendering) and scripted captures: the menu screenshots on this page were generated by the game itself.
 
-**Sound without audio files.** All sound effects and music are synthesized at runtime with the Web Audio API.
+## From web prototype to Godot
 
-**Automated tests.** Regression tests drive the real game in headless Chrome (Playwright, Python): physics, camera collisions, rendering tiers, online duel, crafting… about 20 test scripts.
+The game started in November 2026 as a **web prototype** (JavaScript, three.js, Rapier physics). It reached version 1.12, but two limits made a stable 60 fps impossible on the target laptop: browser physics running on a single core (up to 17–21 ms of physics on some frames), and the CPU cost of each WebGL draw call. Those measurements led to a port to **Godot 4 with Jolt**, started on Nov. 20, 2026.
 
-## Architecture (web prototype)
+| Web prototype (Nov. 2026) | Godot version (Dec. 2026) |
+|---|---|
+| ![Prototype menu](media/web/menu.jpg) | ![Current lobby](media/godot/salon_fond.jpg) |
+| ![Prototype climbing](media/web/climb.jpg) | ![Current gameplay](media/godot/play_duel.jpg) |
+| three.js + Rapier, Vite, 1v1 online (WebRTC) | Godot 4.7 + Jolt, structural tower model, 4-player lobby, creative mode |
 
-```
-src/
-├── gen.js      procedural tower generation and block materials
-├── phys.js     physics (Rapier): blocks, anchors, freezing of distant blocks
-├── main.js     player, climbing, camera, tools, UI, main loop
-├── batch.js    batched drawing of blocks and outlines
-├── render.js   final image: adaptive quality, AO, tone mapping
-├── art.js      3D models, procedural textures, characters, scenery, crane
-├── duel.js     runner vs sniper: crane, bullets, sniper AI
-├── net.js      online duel (PeerJS / WebRTC)
-├── audio.js    synthesized sounds and music
-└── craft.js, loot.js, fauna.js   gadgets, pickups, seagull and easter eggs
-test/           Playwright regression tests (Python)
-```
+<details>
+<summary>Prototype gameplay (GIF)</summary>
+<p align="center"><img src="media/web/wobble.gif" alt="Prototype gameplay" width="640"></p>
+</details>
+
+Lessons from the prototype that carried over: freeze what doesn't need simulating, batch draw calls, and **measure before optimizing**.
 
 ## Timeline
 
 | Date | Milestone |
 |---|---|
-| Nov. 2026 | Web prototype (three.js + Rapier), versions 1.0 → 1.12: rendering, sniper duel, wind, explosions, performance work |
-| Nov. 2026 | Decision to port the game to **Godot 4** for a desktop release |
-| Dec. 2026 | Godot version: online lobby with friends, creative mode and tower editor, shop, crash watchdog |
+| Nov. 12–14, 2026 | Web prototype 1.0 → 1.12: rendering, sniper duel, wind, explosions, performance work |
+| Nov. 20, 2026 | Port to Godot 4 begins |
+| Early Dec. 2026 | Structural tower model, new characters, menus with thumbnails, 4-player lobby |
+| Dec. 2026 | Creative mode and editor, shop, friend system, crash watchdog |
 
 ## Next steps
-- Animated 3D characters and objects (glTF).
-- Dedicated matchmaking server for reliable online play.
 - Public playtest build.
+- Dedicated matchmaking server for online play.
+- Polish towards a possible Steam release.
 
 ## About
 
