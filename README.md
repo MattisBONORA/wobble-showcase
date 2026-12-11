@@ -25,10 +25,10 @@ You pick one of 7 characters, each with its own ability. Every tower is generate
 
 | | |
 |---|---|
-| ![A tower in the city](media/godot/play_jour.jpg) | ![Duel seen from the crane](media/godot/play_duel.jpg) |
-| **Daily tower**: same tower for everyone, daily leaderboard | **Duel**: runners climb, the sniper shoots from the crane |
-| ![Sniper view](media/godot/play_sniper.jpg) | ![Tilt mode](media/godot/play_jenga.jpg) |
-| **Sniper's point of view** from the crane basket | **Tilt mode**: turn-based Jenga, numbered and mystery blocks |
+| ![A tower in the city](media/godot/play_jour.jpg) | ![Sniper view from the crane](media/godot/play_duel.jpg) |
+| **Daily tower**: same tower for everyone, daily leaderboard | **Duel**: the sniper's point of view from the crane basket |
+| ![Against the AI](media/godot/play_contre.jpg) | ![Tilt mode](media/godot/play_jenga.jpg) |
+| **Against the AI**: a bot sniper on the crane | **Tilt mode**: turn-based Jenga, numbered and mystery blocks |
 
 ### Game modes
 - **Climb** (1–4 players), **Tilt** (turn-based Jenga, 2–4 players), **Online duel** (2–4 players), **I'm the sniper** (against 1–3 bots), **Against the AI**, **Daily tower**, and a tutorial.
